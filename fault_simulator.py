@@ -2,6 +2,8 @@ from pprint import pprint
 import random
 from tabulate import tabulate
 import copy
+import argparse
+import os
 
 
 # Define the equivalence rules for each gate type 
@@ -516,10 +518,6 @@ def circuit_simulate(input_vector, original_content):
             data['value'] = input_vector[len(input_vector) - 1 - i]
             changed_nodes_at_this_level.append(f"{name}={data['value']}")
 
-    # For QUESTION 3, 4: Uncomment the line below to see the level 0 status
-    # print(f"Level 0: {', '.join(changed_nodes_at_this_level)}")
-
-
     # Simulate the circuit level by level
     max_level = max(data['level'] for data in content.values() if data['level'] is not None)
 
@@ -532,11 +530,6 @@ def circuit_simulate(input_vector, original_content):
                 input_values = [content[input_name]['value'] for input_name in data['inputs']]
                 data['value'] = gate_logic[data['type']](input_values)
                 changed_nodes_at_this_level.append(f"{name}={data['value']}")
-
-
-        # For QUESTION 3, 4: Uncomment the line below to see the level status
-        # print(f"Level {level}: {', '.join(changed_nodes_at_this_level)}")
-
 
 
     # Collect the output values
@@ -742,380 +735,70 @@ def adapt_input_vector(vector, data_content):
 
 # Main function
 def main():
-
-    #######################################################################
-    # UNCOMMENT THE SECTION FOR THE QUESTION YOU WANT TO RUN              #
-    # CMD + / to comment/uncomment a block of code in Replit              #
-    # CMD + K, CMD + U/C to comment/uncomment a block of code in VSCode   #
-    # For some questions, in some functinos, there are lines to uncomment #
-    # In particular, for QUESTION 5, 6: Uncomment two print statements in #
-    # the fault_simulate function to see level-by-level simulation status #
-    # Similarly, for QUESTION 3, 4: Uncomment two print statements in the #
-    # circuit_simulate function to see level-by-level simulation status   #
-    #######################################################################
+    parser = argparse.ArgumentParser(description="VLSI Fault Simulator & Collapsing Tool")
     
-
-    ############# QUESTION 1 #############
-
-    # # Read the circuit lines from the file
-    # # iscas85 folder is at the same level as Project1.py
-    # file_content = read_circuit_lines("iscas85/hw1.bench")
-
-    # # Pre-process the circuit to find gate levels and other info
-    # file_content = find_gates_levels(file_content)
-
-    # # Order the dictionary by ascending levels and then by name 
-    # sorted_items = sorted(file_content.items(), key=lambda x: (x[1]['level'] is None, x[1]['level'], x[0]))
-    # ordered_content = dict(sorted_items)
-
-    # # Print the formatted circuit summary
-    # # formatted_print(ordered_content)
-
-    # # Generate the full fault map and reduce it
-    # fault_map = generate_fault_list(ordered_content)
-
-    # # Print the final fault list in a formatted way
-    # print("\nFinal Reduced Fault List:")
-    # num_columns = 5  
-    # col_width = 15   
-
-    # num_rows = (len(set(fault_map.values())) + num_columns - 1) // num_columns
-
-    # for r in range(num_rows):
-    #     line_to_print = ""
-    #     for c in range(num_columns):
-    #         index = r + c * num_rows
-    #         if index < len(set(fault_map.values())):
-    #             line_to_print += list(fault_map.values())[index].ljust(col_width)
-    #     print(line_to_print)
-
-    # print()
-
-    # print(f"Total Faults before reduction: {len(generate_full_fault_list(file_content))}")
-    # print(f"Total Faults after reduction: {len(set(fault_map.values()))}")
-    # print()
-
-
-
-
-    ############# QUESTION 2 #############
-
-    # # Read the circuit lines from the file
-    # # iscas85 folder is at the same level as Project1.py
-    # file_content = read_circuit_lines("iscas85/c432.bench")
-
-    # # Pre-process the circuit to find gate levels and other info
-    # file_content = find_gates_levels(file_content)
-
-    # # Order the dictionary by ascending levels and then by name 
-    # sorted_items = sorted(file_content.items(), key=lambda x: (x[1]['level'] is None, x[1]['level'], x[0]))
-    # ordered_content = dict(sorted_items)
-
-    # # Print the formatted circuit summary
-    # # formatted_print(ordered_content)
-
-    # # Generate the full fault map and reduce it
-    # fault_map = generate_fault_list(ordered_content)
-
-    # # Print the final fault list in a formatted way
-    # print("\nFinal Reduced Fault List:")
-    # num_columns = 5  
-    # col_width = 15   
-
-    # num_rows = (len(set(fault_map.values())) + num_columns - 1) // num_columns
-
-    # for r in range(num_rows):
-    #     line_to_print = ""
-    #     for c in range(num_columns):
-    #         index = r + c * num_rows
-    #         if index < len(set(fault_map.values())):
-    #             line_to_print += list(fault_map.values())[index].ljust(col_width)
-    #     print(line_to_print)
-
-    # print()
-
-    # print(f"Total Faults before reduction: {len(generate_full_fault_list(file_content))}")
-    # print(f"Total Faults after reduction: {len(set(fault_map.values()))}")
-    # print()
-
-
+    # Arguments
+    parser.add_argument("--circuit", type=str, required=True, help="Path to the .bench circuit file")
+    parser.add_argument("--simulate", type=str, help="Input vector for simulation (e.g., '10101'). If not provided, only fault analysis is run.")
+    parser.add_argument("--verbose", action="store_true", help="Print detailed circuit and fault info")
     
+    args = parser.parse_args()
+
+    # 1. Load Circuit
+    if not os.path.exists(args.circuit):
+        print(f"Error: Circuit file '{args.circuit}' not found.")
+        return
+
+    print(f"[*] Loading circuit: {args.circuit}...")
+    file_content = read_circuit_lines(args.circuit)
     
+    # Pre-process
+    file_content = find_gates_levels(file_content)
 
-    ############# QUESTION 3 #############
+    # Sort robustly
+    sorted_items = sorted(file_content.items(), key=robust_sort_key)
+    ordered_content = dict(sorted_items)
 
-    # # Read the circuit lines from the file
-    # # iscas85 folder is at the same level as Project1.py
-    # file_content = read_circuit_lines("iscas85/hw1.bench")
+    if args.verbose:
+        formatted_print(ordered_content)
 
-    # # Pre-process the circuit to find gate levels and other info
-    # file_content = find_gates_levels(file_content)
-
-    # # Order the dictionary by ascending levels and then by name 
-    # sorted_items = sorted(file_content.items(), key=lambda x: (x[1]['level'] is None, x[1]['level'], x[0]))
-    # ordered_content = dict(sorted_items)
-
-    # # Simulate the circuit with abc = 011
-    # # Since inputs are assigned from LSB to MSB, and inputs are sorted alphabetically, we need to reverse the input vector
-    # input_vector = [0, 1, 1]
-
-    # # Adapt the input vector to match the number of inputs in the circuit
-    # input_vector = adapt_input_vector(input_vector, ordered_content)
-
-    # print()
-    # print(f"Simulating input vector abc={input_vector}")
-    # result = circuit_simulate(reverse_vector(input_vector), ordered_content)
-    # print()
-    # print(f"Simulation Result for input abc={input_vector}: {result}")
-    # print()
-
+    # 2. Fault Generation & Reduction
+    print("[*] Generating Fault List...")
+    full_faults = generate_full_fault_list(ordered_content)
+    print(f"    - Total Raw Faults: {len(full_faults)}")
     
-    # # Simulate the circuit with abc = 101
-    # input_vector = [1, 0, 1]
-
-    # # Adapt the input vector to match the number of inputs in the circuit
-    # input_vector = adapt_input_vector(input_vector, ordered_content)
-
-    # print()
-    # print(f"Simulating input vector abc={input_vector}")
-    # result = circuit_simulate(reverse_vector(input_vector), ordered_content)
-    # print()
-    # print(f"Simulation Result for input abc={input_vector}: {result}")
-    # print()
-
-
-    
-    
-
-    ############# QUESTION 4 #############
-
-    # # Read the circuit lines from the file
-    # # iscas85 folder is at the same level as Project1.py
-    # file_content = read_circuit_lines("iscas85/c6288.bench")
-
-    # # Pre-process the circuit to find gate levels and other info
-    # file_content = find_gates_levels(file_content)
-
-    # # Order the dictionary by ascending levels and then by name 
-    # sorted_items = sorted(file_content.items(), key=robust_sort_key)
-    # ordered_content = dict(sorted_items)
-
-    # # Simulate the circuit with input 0x0x00050007
-    # # Since inputs are assigned from LSB to MSB, and inputs are sorted alphabetically, we need to reverse the input vector
-    # input_vector = [0,0,0,0, 0,0,0,0, 0,0,0,0, 0,1,0,1, 0,0,0,0, 0,0,0,0, 0,0,0,0, 0,1,1,1]
-
-    # # Adapt the input vector to match the number of inputs in the circuit
-    # input_vector = adapt_input_vector(input_vector, ordered_content)
-
-    # print()
-    # print(f"Simulating input vector abc={input_vector}")
-    # result = circuit_simulate(reverse_vector(input_vector), ordered_content)
-    # print()
-    # print(f"Simulation Result for input abc={input_vector}: {result}")
-    # print()
-
-
-    
-    
-
-    ############# QUESTION 5 #############
-
-    # # Read the circuit lines from the file
-    # # iscas85 folder is at the same level as Project1.py
-    # file_content = read_circuit_lines("iscas85/hw1.bench")
-
-    # # Pre-process the circuit to find gate levels and other info
-    # file_content = find_gates_levels(file_content)
-
-    # # Order the dictionary by ascending levels and then by name 
-    # sorted_items = sorted(file_content.items(), key=robust_sort_key)
-    # ordered_content = dict(sorted_items)
-
-    # # Simulate the circuit with abc = 011, fault y-1 
-    # # Since inputs are assigned from LSB to MSB, and inputs are sorted alphabetically, we need to reverse the input vector
-    # input_vector = [0,1,1]
-
-    # # Adapt the input vector to match the number of inputs in the circuit
-    # input_vector = adapt_input_vector(input_vector, ordered_content)
-
-    # print()
-    # print(f"Simulating input vector abc={input_vector} with fault y-1")
-    # result = fault_simulate(reverse_vector(input_vector), ordered_content, fault="y-1")
-    # print()
-    # print(f"Simulation Result for input abc={input_vector} with fault y-1: {result}")
-    # print()
-
-
-
-    # # Simulate the circuit with abc = 011, fault y-0
-    # # Since inputs are assigned from LSB to MSB, and inputs are sorted alphabetically, we need to reverse the input vector
-    # input_vector = [0,1,1]
-
-    # # Adapt the input vector to match the number of inputs in the circuit
-    # input_vector = adapt_input_vector(input_vector, ordered_content)
-
-    # print()
-    # print(f"Simulating input vector abc={input_vector} with fault y-0")
-    # result = fault_simulate(reverse_vector(input_vector), ordered_content, fault="y-0")
-    # print()
-    # print(f"Simulation Result for input abc={input_vector} with fault y-0: {result}")
-    # print()
-
-
-    
-    
-
-    ############# QUESTION 6 #############
-
-    # # Read the circuit lines from the file
-    # # iscas85 folder is at the same level as Project1.py
-    # file_content = read_circuit_lines("iscas85/c17.bench")
-
-    # # Pre-process the circuit to find gate levels and other info
-    # file_content = find_gates_levels(file_content)
-
-    # # Order the dictionary by ascending levels and then by name 
-    # sorted_items = sorted(file_content.items(), key=robust_sort_key)
-    # ordered_content = dict(sorted_items)
-
-    # # Simulate the circuit with input 12367 = 00000, fault 22-10-0
-    # # Since inputs are assigned from LSB to MSB, and inputs are sorted alphabetically, we need to reverse the input vector
-    # input_vector = [0,0,0,0,0]
-
-    # # Adapt the input vector to match the number of inputs in the circuit
-    # input_vector = adapt_input_vector(input_vector, ordered_content)
-    
-    # print()
-    # print(f"Simulating input vector abc={input_vector} with fault 22-10-0")
-    # result = fault_simulate(reverse_vector(input_vector), ordered_content, fault="22-10-0")
-    # print()
-    # print(f"Simulation Result for input abc={input_vector} with fault 22-10-0: {result}")
-    # print()
-
-    # # Simulate the circuit with input 12367 = 11111, fault 22-10-0
-    # input_vector = [1,1,1,1,1]
-
-    # # Adapt the input vector to match the number of inputs in the circuit
-    # input_vector = adapt_input_vector(input_vector, ordered_content)
-
-    # print()
-    # print(f"Simulating input vector abc={input_vector} with fault 22-10-0")
-    # result = fault_simulate(reverse_vector(input_vector), ordered_content, fault="22-10-0")
-    # print()
-    # print(f"Simulation Result for input abc={input_vector} with fault 22-10-0: {result}")
-    # print()
-
-
-
-    
-    
-
-    ############# QUESTION 7 #############
-
-    # # Read the circuit lines from the file
-    # # iscas85 folder is at the same level as Project1.py
-    # file_content = read_circuit_lines("iscas85/hw1.bench")
-
-    # # Pre-process the circuit to find gate levels and other info
-    # file_content = find_gates_levels(file_content)
-
-    # # Order the dictionary by ascending levels and then by name 
-    # sorted_items = sorted(file_content.items(), key=robust_sort_key)
-    # ordered_content = dict(sorted_items)
-
-    # # Generate the full fault map
-    # fault_map = generate_full_fault_list(ordered_content)
-
-    # # Simulate the circuit with input abc = 011 for all the faults
-    # # Since inputs are assigned from LSB to MSB, and inputs are sorted alphabetically, we need to reverse the input vector
-    # input_vector = [0,1,1]
-
-    # # Adapt the input vector to match the number of inputs in the circuit
-    # input_vector = adapt_input_vector(input_vector, ordered_content)
-    
-    # print()
-    # print(f"All Faults Simulation Results for input vector abc={input_vector}:")
-    # all_faults_results = all_faults_simulate(reverse_vector(input_vector), ordered_content, fault_map)
-    # print()
-    # for fault, result in all_faults_results.items():   
-    #     print(f"Given input: {input_vector} - Fault {fault}: Output = {result}")
-    # print()
-
-
-
-    # # Simulate the circuit with input abc = 101 for all the faults
-    # input_vector = [1,0,1]
-
-    # # Adapt the input vector to match the number of inputs in the circuit
-    # input_vector = adapt_input_vector(input_vector, ordered_content)
-    
-    # print()
-    # print(f"All Faults Simulation Results for input vector abc={input_vector}:")
-    # all_faults_results = all_faults_simulate(reverse_vector(input_vector), ordered_content, fault_map)
-    # print()
-    # for fault, result in all_faults_results.items():   
-    #     print(f"Given input: {input_vector} - Fault {fault}: Output = {result}")
-    # print()
-
-    
-    
-
-    # ############# QUESTION 8 #############
-
-    # # Read the circuit lines from the file
-    # # iscas85 folder is at the same level as Project1.py
-    # file_content = read_circuit_lines("iscas85/c432.bench")
-
-    # # Pre-process the circuit to find gate levels and other info
-    # file_content = find_gates_levels(file_content)
-
-    # # Order the dictionary by ascending levels and then by name 
-    # sorted_items = sorted(file_content.items(), key=robust_sort_key)
-    # ordered_content = dict(sorted_items)
-
-    # # Generate the full fault list
-    # fault_list = generate_full_fault_list(ordered_content)
-
-
-    # # Simulate the circuit with input = 0xABCD1234, for all the faults
-    # input_vector = [1,0,1,0, 1,0,1,1, 1,1,0,0, 1,1,0,1, 0,0,0,1, 0,0,1,0, 0,0,1,1, 0,1,0,0]
-
-    # # Adapt the input vector to match the number of inputs in the circuit
-    # input_vector = adapt_input_vector(input_vector, ordered_content)
-    
-    # print()
-    # print(f"All Faults Simulation Results for input vector [0xABCD1234]:")
-    # all_faults_results = all_faults_simulate(reverse_vector(input_vector), ordered_content, fault_list)
-    # print()
-    # for fault, result in all_faults_results.items():   
-    #     print(f"Given input: [0xABCD1234] - Fault {fault}: Output = {result}")
-    # print()
-    # print()
-    # print()
-
-
-    # # Simulate the circuit with 10 random input vectors of 36 bits
-    # for i in range(10):
-
-    #     # Generate a random input vector of 36 bits
-    #     input_vector = [random.randint(0, 1) for _ in range(36)]
-
-    #     # Adapt the input vector to match the number of inputs in the circuit
-    #     input_vector = adapt_input_vector(input_vector, ordered_content)
-
-    #     print(f"All Faults Simulation Results with detection for random input vector {input_vector}:")
-    #     all_faults_results = all_faults_simulate_with_detection(input_vector, ordered_content, fault_list)
+    reduced_fault_map = generate_fault_list(ordered_content)
+    unique_faults = set(reduced_fault_map.values())
+    print(f"    - Collapsed Faults: {len(unique_faults)}")
+    print(f"    - Reduction Ratio: {((len(full_faults) - len(unique_faults))/len(full_faults))*100:.2f}%")
+
+    # 3. Simulation (Optional)
+    if args.simulate:
+        input_str = args.simulate
+        # Convert string "0101" to list [0, 1, 0, 1]
+        try:
+            input_vector = [int(bit) for bit in input_str]
+        except ValueError:
+            print("Error: Input vector must contain only 0s and 1s.")
+            return
+
+        print(f"\n[*] Simulating with Input Vector: {input_vector}")
         
-    #     # Report how many faults were detected
-    #     detected_count = sum(1 for detected in all_faults_results.values() if detected)
-    #     print(f"Detected {detected_count} out of {len(all_faults_results)} faults.")
-    #     print()
+        # Adapt vector
+        input_vector = adapt_input_vector(input_vector, ordered_content)
+        
+        # Good Simulation
+        good_output = circuit_simulate(reverse_vector(input_vector), ordered_content)
+        print(f"    - Good Output: {good_output}")
 
-    return
+        # Fault Simulation
+        print("[*] Running Fault Simulation on collapsed list...")
+        results = all_faults_simulate_with_detection(reverse_vector(input_vector), ordered_content, unique_faults)
+        
+        detected_count = sum(1 for detected in results.values() if detected)
+        print(f"    - Faults Detected: {detected_count} / {len(unique_faults)}")
+        print(f"    - Coverage: {(detected_count/len(unique_faults))*100:.2f}%")
 
 
-
-# Run the main function
 if __name__ == "__main__":
-
     main()

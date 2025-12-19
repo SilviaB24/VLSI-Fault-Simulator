@@ -1,0 +1,17 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+
+# --- Virtual Environment ---
+venv/
+env/
+.env
+
+# --- Mac OS & System ---
+.DS_Store
+Thumbs.db
+
+# --- IDEs (VS Code etc) ---
+.vscode/
+.idea/
